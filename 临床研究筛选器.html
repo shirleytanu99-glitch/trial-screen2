@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>临床试验入组筛选器</title>
+    <style>
+        body { font-family: "Microsoft YaHei", sans-serif; background-color: #f4f4f4; padding: 20px; line-height: 1.6; }
+        .container { max-width: 600px; margin: auto; background: white; padding: 20px; border-radius: 10px; box-shadow: 0 0 10px rgba(0,0,0,0.1); }
+        h1 { text-align: center; color: #333; }
+        .form-group { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 5px; font-weight: bold; }
+        select, input[type="number"] { width: 100%; padding: 8px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box; }
+        button { width: 100%; padding: 12px; background-color: #007bff; color: white; border: none; border-radius: 4px; font-size: 16px; cursor: pointer; margin-top: 10px; }
+        button:hover { background-color: #0056b3; }
+        #result { margin-top: 20px; padding: 15px; border-radius: 5px; display: none; }
+        .pass { background-color: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+        .fail { background-color: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+        .info { background-color: #d1ecf1; color: #0c5460; border: 1px solid #bee5eb; padding: 10px; margin-top: 10px; border-radius: 5px;}
+        .contact { font-size: 14px; color: #666; margin-top: 10px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>临床试验入组筛选</h1>
+    <p style="text-align:center; color:#666;">请根据患者情况填写以下7项关键信息</p>
+    
+    <div class="form-group">
+        <label>1. 年龄</label>
+        <input type="number" id="age" placeholder="请输入患者年龄" value="65">
+    </div>
+
+    <div class="form-group">
+        <label>2. 诊断</label>
+        <select id="diagnosis">
+            <option>胃腺癌</option>
+            <option>胃食管结合部腺癌</option>
+            <option>其他</option>
+        </select>
+    </div>
+
+    <div class="form-group">
+        <label>3. 分期</label>
+        <select id="stage">
+            <option>IV期 (晚期)</option>
+            <option>III期</option>
+            <option>其他</option>
+        </select>
+    </div>
+
+    <div class="form-group">
+        <label>4. HER2 状态 (核心指标)</label>
+        <select id="her2">
+            <option>IHC 3+</option>
+            <option>IHC 2+且FISH+</option>
+            <option>IHC 2+/FISH-</option>
+            <option>IHC 1+</option>
+            <option>IHC 0</option>
+        </select>
+    </div>
+
+    <div class="form-group">
+        <label>5. 是否有肝转移</label>
+        <select id="liver">
+            <option>否</option>
+            <option>是</option>
+        </select>
+    </div>
+
+    <div class="form-group">
+        <label>6. 是否有可评估病灶</label>
+        <select id="lesion">
+            <option>是</option>
+            <option>否</option>
+        </select>
+    </div>
+
+    <div class="form-group">
+        <label>7. PD-L1 表达结果</label>
+        <select id="pdl1">
+            <option>阳性</option>
+            <option>阴性</option>
+            <option>未知</option>
+        </select>
+    </div>
+
+    <button onclick="checkEligibility()">立即筛查</button>
+
+    <div id="result"></div>
+</div>
+
+<script>
+    // 试验数据
+    const trials = {
+        "RC48-C040": {
+            name: "RC48-C040 (HER2高表达)",
+            target: "HER2高表达 (IHC 3+ 或 IHC 2+且FISH+)",
+            contact: "CRA: 曾国滨 15005054246<br>CRC: 林小静 15880503921",
+            recruitment: "已筛选: 1人 | 已入组: 1人"
+        },
+        "RC48-C039": {
+            name: "RC48-C039 (HER2中低表达)",
+            target: "HER2中低表达 (IHC 2+/FISH- 或 IHC 1+)",
+            contact: "CRA: 曾国滨 15005054246<br>CRC: 陈慧敏 15060216170",
+            recruitment: "已筛选: 10人 | 已入组: 4人"
+        }
+    };
+
+    function checkEligibility() {
+        // 1. 获取输入值
+        const age = parseInt(document.getElementById('age').value);
+        const diagnosis = document.getElementById('diagnosis').value;
+        const stage = document.getElementById('stage').value;
+        const her2 = document.getElementById('her2').value;
+        const liver = document.getElementById('liver').value;
+        const lesion = document.getElementById('lesion').value;
+        const pdl1 = document.getElementById('pdl1').value;
+
+        let resultHtml = '';
+
+        // 2. 检查 RC48-C040 (高表达)
+        let c040_pass = true;
+        let c040_reason = [];
+        if (age < 18 || age > 75) { c040_pass = false; c040_reason.push("年龄需在18-75岁"); }
+        if (diagnosis === "其他") { c040_pass = false; c040_reason.push("诊断需为胃腺癌或胃食管结合部腺癌"); }
+        if (her2 !== "IHC 3+" && her2 !== "IHC 2+且FISH+") { c040_pass = false; c040_reason.push("HER2需为高表达 (IHC 3+ 或 IHC 2+且FISH+)"); }
+        if (lesion === "否") { c040_pass = false; c040_reason.push("需有可评估病灶"); }
+
+        resultHtml += `<div class="${c040_pass ? 'pass' : 'fail'}">`;
+        resultHtml += `<h3>${trials["RC48-C040"].name}</h3>`;
+        resultHtml += `<p><strong>结果:</strong> ${c040_pass ? '✅ 初步符合' : '❌ 不符合'}</p>`;
+        if (!c040_pass) {
+            resultHtml += `<p><strong>原因:</strong> ${c040_reason.join('； ')}</p>`;
+        }
+        resultHtml += `<div class="contact">${trials["RC48-C040"].contact}<br>${trials["RC48-C040"].recruitment}</div>`;
+        resultHtml += `</div><br>`;
+
+        // 3. 检查 RC48-C039 (中低表达)
+        let c039_pass = true;
+        let c039_reason = [];
+        if (age < 18 || age > 75) { c039_pass = false; c039_reason.push("年龄需在18-75岁"); }
+        if (diagnosis === "其他") { c039_pass = false; c039_reason.push("诊断需为胃腺癌或胃食管结合部腺癌"); }
+        if (her2 !== "IHC 2+/FISH-" && her2 !== "IHC 1+") { c039_pass = false; c039_reason.push("HER2需为中低表达 (IHC 2+/FISH- 或 IHC 1+)"); }
+        if (lesion === "否") { c039_pass = false; c039_reason.push("需有可评估病灶"); }
+
+        resultHtml += `<div class="${c039_pass ? 'pass' : 'fail'}">`;
+        resultHtml += `<h3>${trials["RC48-C039"].name}</h3>`;
+        resultHtml += `<p><strong>结果:</strong> ${c039_pass ? '✅ 初步符合' : '❌ 不符合'}</p>`;
+        if (!c039_pass) {
+            resultHtml += `<p><strong>原因:</strong> ${c039_reason.join('； ')}</p>`;
+        }
+        resultHtml += `<div class="contact">${trials["RC48-C039"].contact}<br>${trials["RC48-C039"].recruitment}</div>`;
+        resultHtml += `</div>`;
+
+        // 4. 显示结果
+        const resultDiv = document.getElementById('result');
+        resultDiv.innerHTML = resultHtml;
+        resultDiv.style.display = 'block';
+    }
+</script>
+
+</body>
+</html>
